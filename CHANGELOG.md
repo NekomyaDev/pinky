@@ -2,6 +2,11 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## Unreleased
+
+- WeChat payment links that set off the payment part with "#" or ":" now ask you first like other payments, instead of opening as ordinary links. Thanks to @2422725977.
+- The page for answering approvals in your phone's browser now checks more strictly that a request comes from the page itself. Thanks to @2422725977.
+
 ## 2027.102.4 (2027-01-02)
 
 - Scheduled tasks no longer accept times with a plus or minus sign, such as "+8:00": Pinky now says that the time is invalid. Thanks to @2422725977.

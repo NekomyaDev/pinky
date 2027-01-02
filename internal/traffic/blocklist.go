@@ -78,21 +78,43 @@ func CleanHost(s string) string {
 		return ""
 	}
 	if strings.Contains(s, "://") {
-		if u, err := url.Parse(s); err == nil {
-			s = u.Host
+		u, err := url.Parse(s)
+		if err != nil {
+			return ""
 		}
+		s = u.Host
 	}
 	if i := strings.IndexAny(s, "/?#"); i >= 0 {
 		s = s[:i]
 	}
-	if h, _, err := net.SplitHostPort(s); err == nil {
+	if h, p, err := net.SplitHostPort(s); err == nil {
+		if !validPort(p) {
+			return ""
+		}
 		s = h
 	}
 	s = strings.Trim(strings.TrimPrefix(s, "*."), ".[]")
-	if s == "" || strings.ContainsAny(s, " \t*@") {
+	if s == "" || strings.ContainsAny(s, " \t\r\n*@") {
+		return ""
+	}
+	if strings.Contains(s, ":") && net.ParseIP(s) == nil {
 		return ""
 	}
 	return s
+}
+
+func validPort(p string) bool {
+	if len(p) == 0 || len(p) > 5 || p[0] == '0' {
+		return false
+	}
+	n := 0
+	for i := 0; i < len(p); i++ {
+		if p[i] < '0' || p[i] > '9' {
+			return false
+		}
+		n = n*10 + int(p[i]-'0')
+	}
+	return n >= 1 && n <= 65535
 }
 
 // CleanHosts cleans a list, dropping duplicates and what is no host.

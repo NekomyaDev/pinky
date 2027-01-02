@@ -48,6 +48,40 @@ func TestBlocked(t *testing.T) {
 	}
 }
 
+func TestCleanHost(t *testing.T) {
+	for _, tc := range []struct {
+		in   string
+		want string
+	}{
+		{" https://Bank.Example/login ", "bank.example"},
+		{"https://*.Bank.Example:8443/login", "bank.example"},
+		{"*.shop.test", "shop.test"},
+		{".shop.test", "shop.test"},
+		{"host.test:8443", "host.test"},
+		{"[::1]:8443", "::1"},
+		{"[::1]", "::1"},
+		{"https://user:pass@bank.example/login", "bank.example"},
+		{"https://bad host/login", ""},
+		{"http://a b", ""},
+		{"https://bank.example:bad/login", ""},
+		{"https://bank.example:99999/login", ""},
+		{"https://bank.example:0/login", ""},
+		{"https://:443/login", ""},
+		{"file:///etc/passwd", ""},
+		{"mailto:user@example.com", ""},
+		{"javascript:alert(1)", ""},
+		{"bank.example:notaport", ""},
+		{"bank.example:", ""},
+		{"bank.example:0", ""},
+		{"bank.example:08443", ""},
+		{"a:b:c", ""},
+	} {
+		if got := CleanHost(tc.in); got != tc.want {
+			t.Errorf("CleanHost(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
 // A blocked host is tunnelled untouched and kept only as its host, even
 // for a phone that trusts Pinky's certificate; over plain HTTP too.
 func TestProxyTunnelsBlockedHosts(t *testing.T) {

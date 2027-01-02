@@ -2,6 +2,11 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## Unreleased
+
+- When you add a host under Never decrypt, Pinky now tells you if the address or its port is malformed, instead of saving something else. Thanks to @2422725977.
+- The web mirror now checks more strictly that a connection comes from its own page. Thanks to @2422725977.
+
 ## 2027.102.5 (2027-01-02)
 
 - WeChat payment links that set off the payment part with "#" or ":" now ask you first like other payments, instead of opening as ordinary links. Thanks to @2422725977.

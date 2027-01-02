@@ -401,11 +401,27 @@ func loopbackName(host string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-// handshake takes WebSockets from the page itself only: the Origin must
-// name the host the request does.
+// handshake takes WebSockets from the page itself only: a single bare
+// http(s) Origin must name the host the request does, and must be https
+// when the request arrived over TLS or X-Forwarded-Proto: https.
 func (s *Server) handshake(cfg *websocket.Config, r *http.Request) error {
-	o, err := url.Parse(r.Header.Get("Origin"))
-	if err != nil || o.Host == "" || !strings.EqualFold(o.Host, r.Host) {
+	origins := r.Header.Values("Origin")
+	if len(origins) != 1 {
+		return errors.New("cross-origin WebSocket")
+	}
+	o, err := url.Parse(origins[0])
+	if err != nil || o.User != nil || o.Host == "" || o.Path != "" || o.RawQuery != "" ||
+		o.ForceQuery || o.Fragment != "" || strings.Contains(origins[0], "#") ||
+		!strings.EqualFold(o.Host, r.Host) {
+		return errors.New("cross-origin WebSocket")
+	}
+	first, _, _ := strings.Cut(r.Header.Get("X-Forwarded-Proto"), ",")
+	wantHTTPS := r.TLS != nil || strings.EqualFold(strings.TrimSpace(first), "https")
+	if wantHTTPS {
+		if o.Scheme != "https" {
+			return errors.New("cross-origin WebSocket")
+		}
+	} else if o.Scheme != "http" && o.Scheme != "https" {
 		return errors.New("cross-origin WebSocket")
 	}
 	cfg.Origin = o

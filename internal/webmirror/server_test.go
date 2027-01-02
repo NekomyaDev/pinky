@@ -144,6 +144,52 @@ func TestViewerRefusesOtherOrigins(t *testing.T) {
 	}
 }
 
+func TestHandshakeOriginValidation(t *testing.T) {
+	s := New(Options{})
+	for _, tc := range []struct {
+		name    string
+		host    string
+		origins []string
+		xfp     string
+		wantOK  bool
+	}{
+		{name: "bare http matching host", host: "127.0.0.1:7466", origins: []string{"http://127.0.0.1:7466"}, wantOK: true},
+		{name: "case-insensitive host", host: "mac.tail1234.ts.net:8443", origins: []string{"http://MAC.tail1234.ts.net:8443"}, wantOK: true},
+		{name: "https with X-Forwarded-Proto https", host: "mac.tail1234.ts.net:8443", origins: []string{"https://mac.tail1234.ts.net:8443"}, xfp: "https", wantOK: true},
+		{name: "https with multi X-Forwarded-Proto", host: "mac.tail1234.ts.net:8443", origins: []string{"https://mac.tail1234.ts.net:8443"}, xfp: "https, http", wantOK: true},
+		{name: "missing origin", host: "127.0.0.1:7466", origins: nil, wantOK: false},
+		{name: "duplicate origin headers", host: "127.0.0.1:7466", origins: []string{"http://127.0.0.1:7466", "http://127.0.0.1:7466"}, wantOK: false},
+		{name: "ws scheme", host: "127.0.0.1:7466", origins: []string{"ws://127.0.0.1:7466"}, wantOK: false},
+		{name: "ftp scheme", host: "127.0.0.1:7466", origins: []string{"ftp://127.0.0.1:7466"}, wantOK: false},
+		{name: "javascript scheme", host: "127.0.0.1:7466", origins: []string{"javascript://127.0.0.1:7466"}, wantOK: false},
+		{name: "userinfo", host: "127.0.0.1:7466", origins: []string{"http://user@127.0.0.1:7466"}, wantOK: false},
+		{name: "path", host: "127.0.0.1:7466", origins: []string{"http://127.0.0.1:7466/path"}, wantOK: false},
+		{name: "query", host: "127.0.0.1:7466", origins: []string{"http://127.0.0.1:7466?a=1"}, wantOK: false},
+		{name: "empty query", host: "127.0.0.1:7466", origins: []string{"http://127.0.0.1:7466?"}, wantOK: false},
+		{name: "fragment", host: "127.0.0.1:7466", origins: []string{"http://127.0.0.1:7466#frag"}, wantOK: false},
+		{name: "empty fragment", host: "127.0.0.1:7466", origins: []string{"http://127.0.0.1:7466#"}, wantOK: false},
+		{name: "http origin under X-Forwarded-Proto https", host: "mac.tail1234.ts.net:8443", origins: []string{"http://mac.tail1234.ts.net:8443"}, xfp: "https", wantOK: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, WebSocketPath, nil)
+			req.Host = tc.host
+			for _, o := range tc.origins {
+				req.Header.Add("Origin", o)
+			}
+			if tc.xfp != "" {
+				req.Header.Set("X-Forwarded-Proto", tc.xfp)
+			}
+			err := s.handshake(&websocket.Config{}, req)
+			if tc.wantOK && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !tc.wantOK && err == nil {
+				t.Fatalf("expected error, got nil")
+			}
+		})
+	}
+}
+
 func TestViewerGetsPictures(t *testing.T) {
 	st := &fakeStream{ch: make(chan driver.Packet, 8), keys: make(chan struct{}, 8)}
 	s, hs := newTestServer(t, fakeSource{st: st})
